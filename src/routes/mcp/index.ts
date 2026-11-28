@@ -343,7 +343,8 @@ const createMcpServer = (env: Bindings, withDiscordTools: boolean): McpServer =>
 const app = new Hono<{ Bindings: Bindings }>();
 
 app.all("/", async (c) => {
-  const server = createMcpServer(c.env, await isValidKey(c.req.query("key"), c.env.MCP_URL_KEY));
+  const token = c.req.header("Authorization")?.match(/^Bearer (.+)$/)?.[1];
+  const server = createMcpServer(c.env, await isValidKey(token, c.env.MCP_URL_KEY));
   const transport = new StreamableHTTPTransport();
   await server.connect(transport);
   return transport.handleRequest(c);

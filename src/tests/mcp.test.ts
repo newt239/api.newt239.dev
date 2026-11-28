@@ -33,7 +33,13 @@ describe("Testing /mcp endpoint", () => {
 });
 
 describe("Testing /mcp Discord tools", () => {
-  const listTools = async (path: string) => {
+  const listTools = async ({
+    path = "/mcp",
+    authorization,
+  }: {
+    path?: string;
+    authorization?: string;
+  }) => {
     const res = await app.request(
       path,
       {
@@ -41,6 +47,7 @@ describe("Testing /mcp Discord tools", () => {
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json, text/event-stream",
+          ...(authorization ? { Authorization: authorization } : {}),
         },
         body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }),
       },
@@ -53,22 +60,29 @@ describe("Testing /mcp Discord tools", () => {
     return result.tools.map((tool) => tool.name);
   };
 
-  it("keyがない場合はDiscordツールを登録しない", async () => {
-    const names = await listTools("/mcp");
-    expect(names).toContain("annict_library");
-    expect(names.some((name) => name.startsWith("discord_"))).toBe(false);
+  const existingTools = ["annict_library", "annict_unwatched_episodes", "spotify_top_tracks"];
+
+  it("Authorizationヘッダーがない場合はDiscordツールを登録しない", async () => {
+    expect(await listTools({})).toEqual(existingTools);
   });
 
-  it("keyが誤っている場合はDiscordツールを登録しない", async () => {
-    const names = await listTools("/mcp?key=wrong-key");
-    expect(names).toEqual(["annict_library", "annict_unwatched_episodes", "spotify_top_tracks"]);
+  it("Bearerトークンが誤っている場合はDiscordツールを登録しない", async () => {
+    expect(await listTools({ authorization: "Bearer wrong-key" })).toEqual(existingTools);
   });
 
-  it("keyが正しい場合はDiscordツールを登録する", async () => {
-    const names = await listTools("/mcp?key=correct-key");
+  it("Bearer形式でない場合はDiscordツールを登録しない", async () => {
+    expect(await listTools({ authorization: "correct-key" })).toEqual(existingTools);
+  });
+
+  it("クエリパラメータのkeyは受け付けない", async () => {
+    expect(await listTools({ path: "/mcp?key=correct-key" })).toEqual(existingTools);
+  });
+
+  it("Bearerトークンが正しい場合はDiscordツールを登録する", async () => {
+    const names = await listTools({ authorization: "Bearer correct-key" });
     expect(names).toEqual(
       expect.arrayContaining([
-        "annict_library",
+        ...existingTools,
         "discord_list_channels",
         "discord_read_messages",
         "discord_send_message",
@@ -79,10 +93,10 @@ describe("Testing /mcp Discord tools", () => {
     expect(names.filter((name) => name.startsWith("discord_"))).toHaveLength(11);
   });
 
-  it.each(["/mcp", "/mcp?key=wrong-key", "/mcp?key=correct-key"])(
-    "%s ではdiscord_list_guildsを登録しない",
-    async (path) => {
-      expect(await listTools(path)).not.toContain("discord_list_guilds");
+  it.each([undefined, "Bearer wrong-key", "Bearer correct-key"])(
+    "Authorization: %s ではdiscord_list_guildsを登録しない",
+    async (authorization) => {
+      expect(await listTools({ authorization })).not.toContain("discord_list_guilds");
     },
   );
 });

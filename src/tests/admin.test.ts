@@ -152,9 +152,26 @@ describe("作品の管理", () => {
     expect((await adminRequest(cookie, "/admin/images/ginga.webp", "DELETE")).status).toBe(204);
   });
 
+  it("本文から参照している画像は削除できない", async () => {
+    const cookie = await createSessionCookie();
+    await uploadImage(cookie, "ginga.webp");
+    await uploadImage(cookie, "inline.webp");
+    await adminRequest(cookie, "/admin/works", "POST", {
+      slug: "inline",
+      ...work,
+      body: "![図](/images/inline.webp)",
+    });
+    const res = await adminRequest(cookie, "/admin/images/inline.webp", "DELETE");
+    expect(res.status).toBe(409);
+  });
+
   it("存在しない画像を参照する作品は作成できない", async () => {
     const cookie = await createSessionCookie();
-    const res = await adminRequest(cookie, "/admin/works", "POST", { slug: "missing", ...work });
+    const res = await adminRequest(cookie, "/admin/works", "POST", {
+      slug: "missing",
+      ...work,
+      images: [{ src: "missing.webp", alt: "存在しない画像" }],
+    });
     expect(res.status).toBe(400);
   });
 

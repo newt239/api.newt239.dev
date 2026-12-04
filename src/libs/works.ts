@@ -133,9 +133,9 @@ export const deleteWork = async (db: D1Database, slug: string) => {
 export const findWorksUsingImage = async (db: D1Database, name: string) => {
   const { results } = await db
     .prepare(
-      "SELECT DISTINCT works.slug FROM works, json_each(works.images) WHERE json_extract(json_each.value, '$.src') = ?",
+      "SELECT slug FROM works WHERE EXISTS (SELECT 1 FROM json_each(works.images) WHERE json_extract(json_each.value, '$.src') = ?) OR instr(body, ?) > 0",
     )
-    .bind(name)
+    .bind(name, `/images/${name}`)
     .all<{ slug: string }>();
   return results.map(({ slug }) => slug);
 };

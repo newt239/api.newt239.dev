@@ -36,6 +36,7 @@ newt239.dev の作品（`works`）・タイムライン（`timeline_items`）・
 - ログイン後の戻り先は `ALLOWED_REDIRECT_ORIGINS`（カンマ区切り）のオリジンだけを許す。`redirect_to` を省いたときは先頭に戻す。同じログインを使うサブドメインのアプリを増やしたらここに足す
 - `/admin/*` の GET 以外は `X-Admin-Request: 1` ヘッダーを必須にする（同一サイトの別サブドメインからの CSRF 対策）
 - 画像は同名で上書きさせない（`Cache-Control: immutable` で配信するため）。作品から参照中の画像は削除できない
+- `/mcp` は `Authorization: Bearer <MCP_URL_KEY>` のときだけ Discord と管理用（`portfolio_*`）のツールを登録する。管理用ツールは検証を揃えるため `src/routes/admin/` のルートを直接呼ぶ
 - `POST /admin/deploy` は `GITHUB_DISPATCH_TOKEN` で newt239.dev の `SITE_DEPLOY_WORKFLOW` を `workflow_dispatch` する
 
 - `@cloudflare/vitest-plugin` の peer が `vitest@^4.1.0` のため、vitest は 4 系に固定し、Dependabot でも major 更新を `ignore` している。

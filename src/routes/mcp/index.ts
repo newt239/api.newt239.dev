@@ -18,6 +18,7 @@ import {
   sendMessage,
 } from "~/libs/discord";
 import { getMyTopTracks } from "~/libs/spotify";
+import { registerPortfolioTools } from "~/routes/mcp/portfolio-tools";
 
 import type { Bindings } from "~/types/bindings";
 
@@ -242,7 +243,7 @@ const registerDiscordTools = (server: McpServer, token: string) => {
   );
 };
 
-const createMcpServer = (env: Bindings, withDiscordTools: boolean): McpServer => {
+const createMcpServer = (env: Bindings, isAuthorized: boolean): McpServer => {
   const server = new McpServer({
     name: "api.newt239.dev",
     version: "1.0.0",
@@ -333,8 +334,9 @@ const createMcpServer = (env: Bindings, withDiscordTools: boolean): McpServer =>
     },
   );
 
-  if (withDiscordTools) {
+  if (isAuthorized) {
     registerDiscordTools(server, env.DISCORD_TOKEN);
+    registerPortfolioTools(server, env);
   }
 
   return server;

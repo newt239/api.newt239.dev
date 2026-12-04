@@ -1,3 +1,5 @@
+import { env } from "cloudflare:test";
+
 import app from "~/routes/index";
 
 const initializeRequest = {
@@ -93,10 +95,103 @@ describe("Testing /mcp Discord tools", () => {
     expect(names.filter((name) => name.startsWith("discord_"))).toHaveLength(11);
   });
 
+  it("Bearerトークンが正しい場合だけポートフォリオ管理ツールを登録する", async () => {
+    expect(await listTools({ authorization: "Bearer wrong-key" })).not.toContain(
+      "portfolio_create_work",
+    );
+    const names = await listTools({ authorization: "Bearer correct-key" });
+    expect(names.filter((name) => name.startsWith("portfolio_"))).toHaveLength(17);
+  });
+
   it.each([undefined, "Bearer wrong-key", "Bearer correct-key"])(
     "Authorization: %s ではdiscord_list_guildsを登録しない",
     async (authorization) => {
       expect(await listTools({ authorization })).not.toContain("discord_list_guilds");
     },
   );
+});
+
+describe("Testing /mcp portfolio tools", () => {
+  const callTool = async (name: string, args: Record<string, unknown> = {}) => {
+    const res = await app.request(
+      "/mcp",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+          Authorization: "Bearer correct-key",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 3,
+          method: "tools/call",
+          params: { name, arguments: args },
+        }),
+      },
+      { ...env, MCP_URL_KEY: "correct-key" },
+    );
+    const text = await res.text();
+    const { result } = JSON.parse(text.match(/^data: (.*)$/m)?.[1] ?? text) as {
+      result: { content: { text: string }[]; isError?: boolean };
+    };
+    return { isError: result.isError ?? false, body: result.content[0].text };
+  };
+
+  const article = {
+    title: "2025年のふりかえり",
+    url: "https://newt239.hatenablog.com/entry/2025/12/31/223530",
+    date: "2025-12-31",
+    tags: ["ふりかえり"],
+  };
+
+  it("記事を作成・一覧・更新・削除できる", async () => {
+    const created = await callTool("portfolio_create_article", article);
+    expect(created.isError).toBe(false);
+    const { id } = JSON.parse(created.body) as { id: number };
+
+    const duplicated = await callTool("portfolio_create_article", article);
+    expect(duplicated.isError).toBe(true);
+    expect(duplicated.body).toContain("すでに登録されています");
+
+    const listed = await callTool("portfolio_list_articles");
+    expect(JSON.parse(listed.body)).toMatchObject([{ id, title: article.title }]);
+
+    const updated = await callTool("portfolio_update_article", { id, ...article, tags: [] });
+    expect(JSON.parse(updated.body)).toMatchObject({ id, tags: [] });
+
+    expect(JSON.parse((await callTool("portfolio_delete_article", { id })).body)).toEqual({
+      deleted: true,
+    });
+    expect((await callTool("portfolio_delete_article", { id })).isError).toBe(true);
+  });
+
+  it("画像をアップロードして作品を作成し、参照中の画像は削除できない", async () => {
+    const uploaded = await callTool("portfolio_upload_image", {
+      name: "mcp.webp",
+      contentType: "image/webp",
+      data: btoa("abc"),
+    });
+    expect(JSON.parse(uploaded.body)).toMatchObject({ name: "mcp.webp", size: 3 });
+
+    const created = await callTool("portfolio_create_work", {
+      slug: "mcp-work",
+      title: "MCP",
+      period: "2026.12 -",
+      images: [{ src: "mcp.webp", alt: "MCPのバナー" }],
+    });
+    expect(JSON.parse(created.body)).toMatchObject({ slug: "mcp-work", tech: [] });
+
+    const inUse = await callTool("portfolio_delete_image", { name: "mcp.webp" });
+    expect(inUse.isError).toBe(true);
+  });
+
+  it("終了年月が開始年月より前のタイムラインはエラーを返す", async () => {
+    const res = await callTool("portfolio_create_timeline_item", {
+      start: "2025-04",
+      end: "2024-03",
+      title: "逆転",
+    });
+    expect(res.isError).toBe(true);
+  });
 });

@@ -16,6 +16,7 @@
 
 ```bash
 wrangler d1 execute newt239.dev --local --file=./db/schema.sql
+wrangler d1 execute newt239.dev --local --file=./db/0001_works_timeline_sessions.sql
 wrangler d1 execute newt239.dev --local --command='SELECT * FROM themes'
 wrangler d1 execute newt239.dev --remote --file=./db/schema.sql
 ```
@@ -23,6 +24,17 @@ wrangler d1 execute newt239.dev --remote --file=./db/schema.sql
 ## アーキテクチャ
 
 Cloudflare Workers 上で動く Hono の API。DB は D1 (`newt239.dev`) で、AI 生成テーマを `themes` テーブルに保存する。ルートは `src/routes/` にサービスごとに置き、バインディングは `src/types/bindings.ts` で定義する。
+
+### ポートフォリオのコンテンツと管理 API
+
+newt239.dev の作品（`works`）とタイムライン（`timeline_items`）は D1、作品画像は R2（`newt239-dev-images`）が正本。newt239.dev はビルド時に `GET /works` `GET /timeline` `GET /images/:name` を取得する。
+
+- 書き込みは `/admin/*` に置き、`requireAdmin` で保護する。admin.newt239.dev が server function から呼ぶ
+- 認証は GitHub OAuth（`/auth/github/login` → `/auth/github/callback`）。`ALLOWED_GITHUB_IDS` の数値 ID だけを通し、セッションは `sessions` テーブルにトークンの SHA-256 を保存する
+- セッション Cookie は `COOKIE_DOMAIN`（本番は `newt239.dev`）で発行し、サブドメインの管理画面と共有する。ローカルでは空にして host-only にする
+- `/admin/*` の GET 以外は `X-Admin-Request: 1` ヘッダーを必須にする（同一サイトの別サブドメインからの CSRF 対策）
+- 画像は同名で上書きさせない（`Cache-Control: immutable` で配信するため）。作品から参照中の画像は削除できない
+- `POST /admin/deploy` は `GITHUB_DISPATCH_TOKEN` で newt239.dev の `SITE_DEPLOY_WORKFLOW` を `workflow_dispatch` する
 
 - `@cloudflare/vitest-plugin` の peer が `vitest@^4.1.0` のため、vitest は 4 系に固定し、Dependabot でも major 更新を `ignore` している。
 - Node と pnpm のバージョンは `package.json` の `devEngines.runtime` と `packageManager` だけで指定し、`.node-version` は置かない。CI の `actions/setup-node` は `node-version-file: "package.json"` で読む。

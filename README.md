@@ -22,6 +22,11 @@ npx wrangler deploy
 npx wrangler secret put SOMETHING_API_TOKEN
 ```
 
+管理 API で使う secret は次のとおり。
+
+- `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`: GitHub OAuth App（callback は `https://api.newt239.dev/auth/github/callback`）
+- `GITHUB_DISPATCH_TOKEN`: newt239/newt239.dev の Actions に read/write 権限を持つ fine-grained PAT
+
 ### 一覧・削除
 
 ```bash
@@ -45,4 +50,11 @@ npx wrangler d1 execute newt239.dev --local --command='SELECT * FROM themes'
 
 ```bash
 npx wrangler d1 execute newt239.dev --remote --file=./db/schema.sql
+npx wrangler d1 execute newt239.dev --remote --file=./db/0001_works_timeline_sessions.sql
+```
+
+## r2
+
+```bash
+npx wrangler r2 bucket create newt239-dev-images
 ```

@@ -32,6 +32,7 @@ newt239.dev の作品（`works`）とタイムライン（`timeline_items`）は
 - 書き込みは `/admin/*` に置き、`requireAdmin` で保護する。admin.newt239.dev が server function から呼ぶ
 - 認証は GitHub OAuth（`/auth/github/login` → `/auth/github/callback`）。`ALLOWED_GITHUB_IDS` の数値 ID だけを通し、セッションは `sessions` テーブルにトークンの SHA-256 を保存する
 - セッション Cookie は `COOKIE_DOMAIN`（本番は `newt239.dev`）で発行し、サブドメインの管理画面と共有する。ローカルでは空にして host-only にする
+- ログイン後の戻り先は `ALLOWED_REDIRECT_ORIGINS`（カンマ区切り）のオリジンだけを許す。`redirect_to` を省いたときは先頭に戻す。同じログインを使うサブドメインのアプリを増やしたらここに足す
 - `/admin/*` の GET 以外は `X-Admin-Request: 1` ヘッダーを必須にする（同一サイトの別サブドメインからの CSRF 対策）
 - 画像は同名で上書きさせない（`Cache-Control: immutable` で配信するため）。作品から参照中の画像は削除できない
 - `POST /admin/deploy` は `GITHUB_DISPATCH_TOKEN` で newt239.dev の `SITE_DEPLOY_WORKFLOW` を `workflow_dispatch` する

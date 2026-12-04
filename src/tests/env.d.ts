@@ -5,7 +5,7 @@ declare global {
     interface Env {
       DB: D1Database;
       IMAGES: R2Bucket;
-      ADMIN_ORIGIN: string;
+      ALLOWED_REDIRECT_ORIGINS: string;
       TEST_MIGRATIONS: D1Migration[];
     }
   }

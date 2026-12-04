@@ -15,7 +15,7 @@ export type Bindings = {
   GITHUB_CLIENT_SECRET: string;
   GITHUB_DISPATCH_TOKEN: string;
   ALLOWED_GITHUB_IDS: string;
-  ADMIN_ORIGIN: string;
+  ALLOWED_REDIRECT_ORIGINS: string;
   COOKIE_DOMAIN: string;
   SITE_REPOSITORY: string;
   SITE_DEPLOY_WORKFLOW: string;

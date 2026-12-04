@@ -18,10 +18,11 @@ const USER_AGENT = "api.newt239.dev";
 
 type GithubUser = { id: number; login: string; avatar_url: string | null };
 
-const isAllowedRedirect = (env: Bindings, redirectTo: string) => {
-  if (!URL.canParse(redirectTo)) return false;
-  return new URL(redirectTo).origin === new URL(env.ADMIN_ORIGIN).origin;
-};
+const allowedOrigins = (env: Bindings) =>
+  env.ALLOWED_REDIRECT_ORIGINS.split(",").map((origin) => new URL(origin.trim()).origin);
+
+const isAllowedRedirect = (env: Bindings, redirectTo: string) =>
+  URL.canParse(redirectTo) && allowedOrigins(env).includes(new URL(redirectTo).origin);
 
 const callbackUrl = (c: Context<{ Bindings: Bindings }>) =>
   new URL("/auth/github/callback", c.req.url).toString();
@@ -36,7 +37,7 @@ const stateCookieOptions = (c: Context<{ Bindings: Bindings }>) => ({
 const app = new Hono<{ Bindings: Bindings }>();
 
 app.get("/github/login", (c) => {
-  const redirectTo = c.req.query("redirect_to") ?? c.env.ADMIN_ORIGIN;
+  const redirectTo = c.req.query("redirect_to") ?? allowedOrigins(c.env)[0]!;
   if (!isAllowedRedirect(c.env, redirectTo)) {
     return c.json({ message: "redirect_to が許可されていないオリジンです" }, 400);
   }

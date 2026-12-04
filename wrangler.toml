@@ -20,7 +20,7 @@ binding = "IMAGES"
 bucket_name = "newt239-dev-images"
 
 [vars]
-ADMIN_ORIGIN = "https://admin.newt239.dev"
+ALLOWED_REDIRECT_ORIGINS = "https://admin.newt239.dev"
 COOKIE_DOMAIN = "newt239.dev"
 ALLOWED_GITHUB_IDS = "51036153"
 SITE_REPOSITORY = "newt239/newt239.dev"

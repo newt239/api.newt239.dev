@@ -90,9 +90,21 @@ describe("管理 API の認証", () => {
     expect(res.status).toBe(400);
   });
 
+  it("許可リストの 2 つ目以降のオリジンにもリダイレクトできる", async () => {
+    const res = await app.request(
+      "/auth/github/login?redirect_to=https://fernweh.newt239.dev/",
+      {},
+      {
+        ...env,
+        ALLOWED_REDIRECT_ORIGINS: "https://admin.newt239.dev, https://fernweh.newt239.dev",
+      },
+    );
+    expect(res.status).toBe(302);
+  });
+
   it("GitHub の認可画面へ state 付きでリダイレクトする", async () => {
     const res = await app.request(
-      `/auth/github/login?redirect_to=${encodeURIComponent(`${env.ADMIN_ORIGIN}/works`)}`,
+      `/auth/github/login?redirect_to=${encodeURIComponent(`${env.ALLOWED_REDIRECT_ORIGINS.split(",")[0]}/works`)}`,
       {},
       env,
     );

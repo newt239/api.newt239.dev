@@ -1,0 +1,33 @@
+CREATE TABLE IF NOT EXISTS works (
+  slug TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  description TEXT,
+  period TEXT NOT NULL,
+  tech TEXT NOT NULL DEFAULT '[]',
+  github TEXT,
+  url TEXT,
+  sort_order INTEGER,
+  images TEXT NOT NULL DEFAULT '[]',
+  body TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS timeline_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  start TEXT NOT NULL,
+  end TEXT,
+  title TEXT NOT NULL,
+  src TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  github_id INTEGER NOT NULL,
+  login TEXT NOT NULL,
+  avatar_url TEXT,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

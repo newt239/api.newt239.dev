@@ -4,6 +4,8 @@ declare global {
   namespace Cloudflare {
     interface Env {
       DB: D1Database;
+      IMAGES: R2Bucket;
+      ADMIN_ORIGIN: string;
       TEST_MIGRATIONS: D1Migration[];
     }
   }

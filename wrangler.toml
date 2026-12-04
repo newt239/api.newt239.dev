@@ -14,3 +14,14 @@ binding = "DB" # i.e. available in your Worker on env.DB
 database_name = "newt239.dev"
 database_id = "df6a8839-c1ac-451f-a90b-2fef0047538c"
 migrations_dir = "db"
+
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "newt239-dev-images"
+
+[vars]
+ADMIN_ORIGIN = "https://admin.newt239.dev"
+COOKIE_DOMAIN = "newt239.dev"
+ALLOWED_GITHUB_IDS = "51036153"
+SITE_REPOSITORY = "newt239/newt239.dev"
+SITE_DEPLOY_WORKFLOW = "cloudflare-workers.yml"

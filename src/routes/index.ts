@@ -2,19 +2,24 @@ import { swaggerUI } from "@hono/swagger-ui";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { cors } from "hono/cors";
 
+import adminRoute from "~/routes/admin";
 import generateThemeRoute from "~/routes/ai/generate-theme";
 import libraryRoute from "~/routes/annict/library";
 import unwatchedEpisodesRoute from "~/routes/annict/unwatched-episodes";
+import authRoute from "~/routes/auth";
 import commandsRoute from "~/routes/discord/commands";
 import interactionsRoute from "~/routes/discord/interactions";
 import messagesRoute from "~/routes/discord/messages";
 import registerRoute from "~/routes/discord/register";
 import docswellSlidesRoute from "~/routes/docswell/slides";
+import imagesRoute from "~/routes/images";
 import iframeRoute from "~/routes/lab/iframe";
 import postRoute from "~/routes/lab/post";
 import mcpRoute from "~/routes/mcp";
 import myTopTracksRoute from "~/routes/spotify/my-top-tracks";
 import searchRoute from "~/routes/spotify/search";
+import timelineRoute from "~/routes/timeline";
+import worksRoute from "~/routes/works";
 
 import type { Bindings } from "~/types/bindings";
 
@@ -62,6 +67,13 @@ app.route("/lab/post", postRoute);
 app.route("/lab/iframe", iframeRoute);
 // MCP route
 app.route("/mcp", mcpRoute);
+// Portfolio content routes
+app.route("/works", worksRoute);
+app.route("/timeline", timelineRoute);
+app.route("/images", imagesRoute);
+// Admin routes
+app.route("/auth", authRoute);
+app.route("/admin", adminRoute);
 
 // OpenAPI仕様書のエンドポイント
 app.doc("/docs/openapi.json", {

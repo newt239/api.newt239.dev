@@ -6,6 +6,7 @@ import adminRoute from "~/routes/admin";
 import generateThemeRoute from "~/routes/ai/generate-theme";
 import libraryRoute from "~/routes/annict/library";
 import unwatchedEpisodesRoute from "~/routes/annict/unwatched-episodes";
+import articlesRoute from "~/routes/articles";
 import authRoute from "~/routes/auth";
 import commandsRoute from "~/routes/discord/commands";
 import interactionsRoute from "~/routes/discord/interactions";
@@ -70,6 +71,7 @@ app.route("/mcp", mcpRoute);
 // Portfolio content routes
 app.route("/works", worksRoute);
 app.route("/timeline", timelineRoute);
+app.route("/articles", articlesRoute);
 app.route("/images", imagesRoute);
 // Admin routes
 app.route("/auth", authRoute);

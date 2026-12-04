@@ -17,6 +17,7 @@
 ```bash
 wrangler d1 execute newt239.dev --local --file=./db/schema.sql
 wrangler d1 execute newt239.dev --local --file=./db/0001_works_timeline_sessions.sql
+wrangler d1 execute newt239.dev --local --file=./db/0002_articles.sql
 wrangler d1 execute newt239.dev --local --command='SELECT * FROM themes'
 wrangler d1 execute newt239.dev --remote --file=./db/schema.sql
 ```
@@ -27,7 +28,7 @@ Cloudflare Workers 上で動く Hono の API。DB は D1 (`newt239.dev`) で、A
 
 ### ポートフォリオのコンテンツと管理 API
 
-newt239.dev の作品（`works`）とタイムライン（`timeline_items`）は D1、作品画像は R2（`newt239-dev-images`）が正本。newt239.dev はビルド時に `GET /works` `GET /timeline` `GET /images/:name` を取得する。
+newt239.dev の作品（`works`）・タイムライン（`timeline_items`）・記事（`articles`）は D1、作品画像は R2（`newt239-dev-images`）が正本。newt239.dev はビルド時に `GET /works` `GET /timeline` `GET /articles` `GET /images/:name` を取得する。記事の `tags` は管理画面でだけ使い、サイトにはまだ出していない。
 
 - 書き込みは `/admin/*` に置き、`requireAdmin` で保護する。admin.newt239.dev が server function から呼ぶ
 - 認証は GitHub OAuth（`/auth/github/login` → `/auth/github/callback`）。`ALLOWED_GITHUB_IDS` の数値 ID だけを通し、セッションは `sessions` テーブルにトークンの SHA-256 を保存する

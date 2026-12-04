@@ -234,3 +234,55 @@ describe("タイムラインの管理", () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe("記事の管理", () => {
+  const article = {
+    title: "2025年のふりかえり",
+    url: "https://newt239.hatenablog.com/entry/2025/12/31/223530",
+    date: "2025-12-31",
+    tags: ["ふりかえり", " ふりかえり ", "日記"],
+  };
+
+  it("タグ付きの記事を作成・更新・削除できる", async () => {
+    const cookie = await createSessionCookie();
+    const created = await adminRequest(cookie, "/admin/articles", "POST", article);
+    expect(created.status).toBe(201);
+    const { id, tags } = await created.json<{ id: number; tags: string[] }>();
+    expect(tags).toEqual(["ふりかえり", "日記"]);
+
+    const duplicated = await adminRequest(cookie, "/admin/articles", "POST", article);
+    expect(duplicated.status).toBe(409);
+
+    const updated = await adminRequest(cookie, `/admin/articles/${id}`, "PUT", {
+      ...article,
+      tags: [],
+    });
+    expect(await updated.json()).toMatchObject({ id, tags: [] });
+
+    const list = await app.request("/articles", {}, env);
+    expect(await list.json()).toMatchObject([{ id, date: "2025-12-31" }]);
+
+    expect((await adminRequest(cookie, `/admin/articles/${id}`, "DELETE")).status).toBe(204);
+  });
+
+  it("他の記事と同じ URL には更新できない", async () => {
+    const cookie = await createSessionCookie();
+    await adminRequest(cookie, "/admin/articles", "POST", article);
+    const other = await adminRequest(cookie, "/admin/articles", "POST", {
+      ...article,
+      url: "https://zenn.dev/newt_st21/articles/introducing-oxfmt",
+    });
+    const { id } = await other.json<{ id: number }>();
+    const res = await adminRequest(cookie, `/admin/articles/${id}`, "PUT", article);
+    expect(res.status).toBe(409);
+  });
+
+  it("不正な日付を拒否する", async () => {
+    const cookie = await createSessionCookie();
+    const res = await adminRequest(cookie, "/admin/articles", "POST", {
+      ...article,
+      date: "2025/12/31",
+    });
+    expect(res.status).toBe(400);
+  });
+});

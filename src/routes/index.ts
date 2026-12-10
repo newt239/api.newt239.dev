@@ -17,6 +17,7 @@ import imagesRoute from "~/routes/images";
 import iframeRoute from "~/routes/lab/iframe";
 import postRoute from "~/routes/lab/post";
 import mcpRoute from "~/routes/mcp";
+import slidesRoute from "~/routes/slides";
 import myTopTracksRoute from "~/routes/spotify/my-top-tracks";
 import searchRoute from "~/routes/spotify/search";
 import timelineRoute from "~/routes/timeline";
@@ -72,6 +73,7 @@ app.route("/mcp", mcpRoute);
 app.route("/works", worksRoute);
 app.route("/timeline", timelineRoute);
 app.route("/articles", articlesRoute);
+app.route("/slides", slidesRoute);
 app.route("/images", imagesRoute);
 // Admin routes
 app.route("/auth", authRoute);

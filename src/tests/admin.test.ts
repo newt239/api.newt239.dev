@@ -286,3 +286,69 @@ describe("記事の管理", () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe("スライドの管理", () => {
+  const slide = {
+    title: "テスト用のスライド",
+    url: "https://www.docswell.com/s/newt239/TEST-admin",
+    eventName: "テスト勉強会",
+    eventUrl: "https://example.connpass.com/event/1/",
+    date: "2027-01-01",
+    coverImage: "https://bcdn.docswell.com/page/TEST.jpg?width=640",
+    tags: ["LT", " LT "],
+  };
+
+  it("登録済みのドクセルのスライドを登壇日の新しい順に返す", async () => {
+    const res = await app.request("/slides", {}, env);
+    expect(await res.json()).toMatchObject([
+      { title: "WCAG 3の現在地", eventName: "フロントエンドカンファレンス東京2026" },
+      { date: "2026-07-27", eventName: "雑LT_study" },
+    ]);
+  });
+
+  it("スライドを作成・更新・削除できる", async () => {
+    const cookie = await createSessionCookie();
+    const created = await adminRequest(cookie, "/admin/slides", "POST", slide);
+    expect(created.status).toBe(201);
+    const { id, tags } = await created.json<{ id: number; tags: string[] }>();
+    expect(tags).toEqual(["LT"]);
+
+    expect((await adminRequest(cookie, "/admin/slides", "POST", slide)).status).toBe(409);
+
+    const updated = await adminRequest(cookie, `/admin/slides/${id}`, "PUT", {
+      ...slide,
+      eventUrl: null,
+    });
+    expect(await updated.json()).toMatchObject({
+      id,
+      eventUrl: null,
+      coverImage: slide.coverImage,
+    });
+
+    const list = await app.request("/slides", {}, env);
+    expect((await list.json<{ id: number }[]>())[0]).toMatchObject({ id, date: "2027-01-01" });
+
+    expect((await adminRequest(cookie, `/admin/slides/${id}`, "DELETE")).status).toBe(204);
+    expect((await adminRequest(cookie, `/admin/slides/${id}`, "DELETE")).status).toBe(404);
+  });
+
+  it("カバー画像が URL でなければ拒否する", async () => {
+    const cookie = await createSessionCookie();
+    const res = await adminRequest(cookie, "/admin/slides", "POST", {
+      ...slide,
+      coverImage: "cover.webp",
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("カバーに使っている画像は削除できない", async () => {
+    const cookie = await createSessionCookie();
+    await uploadImage(cookie, "slide-cover.webp");
+    await adminRequest(cookie, "/admin/slides", "POST", {
+      ...slide,
+      coverImage: "https://api.newt239.dev/images/slide-cover.webp",
+    });
+    const res = await adminRequest(cookie, "/admin/images/slide-cover.webp", "DELETE");
+    expect(res.status).toBe(409);
+  });
+});

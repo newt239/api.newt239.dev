@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 
+import { findSlidesUsingImage } from "~/libs/slides";
 import { findWorksUsingImage } from "~/libs/works";
 
 import type { AdminEnv } from "~/types/bindings";
@@ -58,6 +59,13 @@ app.delete("/:name", async (c) => {
   if (usedBy.length > 0) {
     return c.json(
       { message: `次の作品で使われているため削除できません: ${usedBy.join(", ")}` },
+      409,
+    );
+  }
+  const usedBySlides = await findSlidesUsingImage(c.env.DB, name);
+  if (usedBySlides.length > 0) {
+    return c.json(
+      { message: `次のスライドで使われているため削除できません: ${usedBySlides.join(", ")}` },
       409,
     );
   }

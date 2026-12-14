@@ -52,6 +52,7 @@ npx wrangler d1 execute newt239.dev --local --command='SELECT * FROM themes'
 npx wrangler d1 execute newt239.dev --remote --file=./db/schema.sql
 npx wrangler d1 execute newt239.dev --remote --file=./db/0001_works_timeline_sessions.sql
 npx wrangler d1 execute newt239.dev --remote --file=./db/0002_articles.sql
+npx wrangler d1 execute newt239.dev --remote --file=./db/0003_slides.sql
 ```
 
 ## r2

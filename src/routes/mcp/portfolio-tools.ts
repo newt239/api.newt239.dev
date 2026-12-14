@@ -1,11 +1,13 @@
 import { z } from "zod";
 
 import { articleInputSchema, listArticles } from "~/libs/articles";
+import { listSlides, slideInputSchema } from "~/libs/slides";
 import { listTimeline, timelineInputSchema } from "~/libs/timeline";
 import { listWorks, workCreateSchema, workInputSchema } from "~/libs/works";
 import articlesRoute from "~/routes/admin/articles";
 import deployRoute from "~/routes/admin/deploy";
 import imagesRoute from "~/routes/admin/images";
+import slidesRoute from "~/routes/admin/slides";
 import timelineRoute from "~/routes/admin/timeline";
 import worksRoute from "~/routes/admin/works";
 
@@ -52,6 +54,7 @@ export const registerPortfolioTools = (server: McpServer, env: Bindings) => {
     .int()
     .describe("タイムラインの項目ID。portfolio_list_timelineで取得できます。");
   const articleId = z.number().int().describe("記事のID。portfolio_list_articlesで取得できます。");
+  const slideId = z.number().int().describe("スライドのID。portfolio_list_slidesで取得できます。");
 
   server.registerTool(
     "portfolio_list_works",
@@ -189,6 +192,52 @@ export const registerPortfolioTools = (server: McpServer, env: Bindings) => {
       annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ id }) => callAdmin(articlesRoute, env, `/${id}`, { method: "DELETE" }),
+  );
+
+  server.registerTool(
+    "portfolio_list_slides",
+    {
+      title: "ポートフォリオのスライド一覧を取得",
+      description:
+        "登壇したスライドを登壇日の新しい順にすべて取得します。イベント名・カバー画像・タグを含みます。",
+      annotations: { readOnlyHint: true },
+    },
+    async () => toText(await listSlides(env.DB)),
+  );
+
+  server.registerTool(
+    "portfolio_create_slide",
+    {
+      title: "ポートフォリオにスライドを追加",
+      description:
+        "スライドを追加します。dateはYYYY-MM-DDの登壇日、coverImageはカバー画像のURLです（Docswellならmedia:thumbnailのURL、アップロードした画像なら https://api.newt239.dev/images/画像名）。同じURLのスライドは登録できません。",
+      inputSchema: slideInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    async (input) => callAdmin(slidesRoute, env, "/", { method: "POST", json: input }),
+  );
+
+  server.registerTool(
+    "portfolio_update_slide",
+    {
+      title: "ポートフォリオのスライドを更新",
+      description: `指定したIDのスライドを更新します。${UPDATE_NOTE}`,
+      inputSchema: { id: slideId, ...slideInputSchema.shape },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
+    },
+    async ({ id, ...input }) =>
+      callAdmin(slidesRoute, env, `/${id}`, { method: "PUT", json: input }),
+  );
+
+  server.registerTool(
+    "portfolio_delete_slide",
+    {
+      title: "ポートフォリオのスライドを削除",
+      description: "指定したIDのスライドを削除します。削除したスライドは元に戻せません。",
+      inputSchema: { id: slideId },
+      annotations: { readOnlyHint: false, destructiveHint: true },
+    },
+    async ({ id }) => callAdmin(slidesRoute, env, `/${id}`, { method: "DELETE" }),
   );
 
   server.registerTool(

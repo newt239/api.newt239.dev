@@ -100,7 +100,7 @@ describe("Testing /mcp Discord tools", () => {
       "portfolio_create_work",
     );
     const names = await listTools({ authorization: "Bearer correct-key" });
-    expect(names.filter((name) => name.startsWith("portfolio_"))).toHaveLength(17);
+    expect(names.filter((name) => name.startsWith("portfolio_"))).toHaveLength(21);
   });
 
   it.each([undefined, "Bearer wrong-key", "Bearer correct-key"])(
@@ -164,6 +164,29 @@ describe("Testing /mcp portfolio tools", () => {
       deleted: true,
     });
     expect((await callTool("portfolio_delete_article", { id })).isError).toBe(true);
+  });
+
+  it("スライドを作成・一覧・更新・削除できる", async () => {
+    const slide = {
+      title: "テスト用のスライド",
+      url: "https://www.docswell.com/s/newt239/TEST-mcp",
+      eventName: "テスト勉強会",
+      date: "2027-01-01",
+      coverImage: "https://bcdn.docswell.com/page/TEST.jpg?width=640",
+    };
+    const created = await callTool("portfolio_create_slide", slide);
+    expect(created.isError).toBe(false);
+    const { id } = JSON.parse(created.body) as { id: number };
+
+    const listed = await callTool("portfolio_list_slides");
+    expect(JSON.parse(listed.body)[0]).toMatchObject({ id, eventName: "テスト勉強会" });
+
+    const updated = await callTool("portfolio_update_slide", { id, ...slide, tags: ["LT"] });
+    expect(JSON.parse(updated.body)).toMatchObject({ id, tags: ["LT"], eventUrl: null });
+
+    expect(JSON.parse((await callTool("portfolio_delete_slide", { id })).body)).toEqual({
+      deleted: true,
+    });
   });
 
   it("画像をアップロードして作品を作成し、参照中の画像は削除できない", async () => {

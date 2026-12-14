@@ -18,6 +18,7 @@
 wrangler d1 execute newt239.dev --local --file=./db/schema.sql
 wrangler d1 execute newt239.dev --local --file=./db/0001_works_timeline_sessions.sql
 wrangler d1 execute newt239.dev --local --file=./db/0002_articles.sql
+wrangler d1 execute newt239.dev --local --file=./db/0003_slides.sql
 wrangler d1 execute newt239.dev --local --command='SELECT * FROM themes'
 wrangler d1 execute newt239.dev --remote --file=./db/schema.sql
 ```
@@ -28,14 +29,14 @@ Cloudflare Workers 上で動く Hono の API。DB は D1 (`newt239.dev`) で、A
 
 ### ポートフォリオのコンテンツと管理 API
 
-newt239.dev の作品（`works`）・タイムライン（`timeline_items`）・記事（`articles`）は D1 に、作品画像は R2（`newt239-dev-images`）に保存し、ここで管理する。newt239.dev はビルド時に `GET /works` `GET /timeline` `GET /articles` `GET /images/:name` を取得する。記事の `tags` は管理画面でだけ使い、サイトにはまだ出していない。
+newt239.dev の作品（`works`）・タイムライン（`timeline_items`）・記事（`articles`）・スライド（`slides`）は D1 に、作品画像は R2（`newt239-dev-images`）に保存し、ここで管理する。newt239.dev はビルド時に `GET /works` `GET /timeline` `GET /articles` `GET /images/:name` を取得する。記事の `tags` は管理画面でだけ使い、サイトにはまだ出していない。スライドは `GET /slides` でイベント名・登壇日・カバー画像（URL）・タグを返す。`GET /docswell/slides` は Docswell の RSS をそのまま整形したもので、管理画面の取り込み元に使う。
 
 - 書き込みは `/admin/*` に置き、`requireAdmin` で保護する。admin.newt239.dev が server function から呼ぶ
 - 認証は GitHub OAuth（`/auth/github/login` → `/auth/github/callback`）。`ALLOWED_GITHUB_IDS` の数値 ID だけを通し、セッションは `sessions` テーブルにトークンの SHA-256 を保存する
 - セッション Cookie は `COOKIE_DOMAIN`（本番は `newt239.dev`）で発行し、サブドメインの管理画面と共有する。ローカルでは空にして host-only にする
 - ログイン後の戻り先は `ALLOWED_REDIRECT_ORIGINS`（カンマ区切り）のオリジンだけを許す。`redirect_to` を省いたときは先頭に戻す。同じログインを使うサブドメインのアプリを増やしたらここに足す
 - `/admin/*` の GET 以外は `X-Admin-Request: 1` ヘッダーを必須にする（同一サイトの別サブドメインからの CSRF 対策）
-- 画像は同名で上書きさせない（`Cache-Control: immutable` で配信するため）。作品から参照中の画像は削除できない
+- 画像は同名で上書きさせない（`Cache-Control: immutable` で配信するため）。作品やスライドのカバーから参照中の画像は削除できない
 - `/mcp` は `Authorization: Bearer <MCP_URL_KEY>` のときだけ Discord と管理用（`portfolio_*`）のツールを登録する。管理用ツールは検証を揃えるため `src/routes/admin/` のルートを直接呼ぶ
 - `POST /admin/deploy` は `GITHUB_DISPATCH_TOKEN` で newt239.dev の `SITE_DEPLOY_WORKFLOW` を `workflow_dispatch` する
 

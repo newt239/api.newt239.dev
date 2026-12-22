@@ -174,9 +174,10 @@ const app = new OpenAPIHono<{ Bindings: Bindings }>().openapi(route, async (c) =
   const { prompt, requiredVariables, constraints, colorFormat } = c.req.valid("json");
   const variables = requiredVariables ?? defaultRequiredVariables;
   const rules = constraints ?? [];
-  const { OPENAI_API_KEY, DISCORD_WEBHOOK } = env(c);
-  const openai = new OpenAI({
-    apiKey: OPENAI_API_KEY,
+  const { GEMINI_API_KEY, DISCORD_WEBHOOK } = env(c);
+  const gemini = new OpenAI({
+    apiKey: GEMINI_API_KEY,
+    baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
   });
 
   const viewportWidth = c.req.header("sec-ch-viewport-width") ?? c.req.header("viewport-width");
@@ -192,15 +193,14 @@ const app = new OpenAPIHono<{ Bindings: Bindings }>().openapi(route, async (c) =
     .join(" / ");
 
   try {
-    const completion = await openai.chat.completions.create({
-      model: "gpt-6-luna",
-      service_tier: "priority",
+    const completion = await gemini.chat.completions.create({
+      model: "gemini-3.5-flash-lite",
       messages: [
         { role: "system", content: buildSystemPrompt(variables, colorFormat, rules) },
         { role: "user", content: prompt },
       ],
       response_format: buildResponseFormat(variables),
-      reasoning_effort: "none",
+      reasoning_effort: "minimal",
     });
     const content = completion.choices[0].message.content;
     if (!content) {

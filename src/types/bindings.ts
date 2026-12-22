@@ -1,7 +1,7 @@
 export type Bindings = {
   DB: D1Database;
   IMAGES: R2Bucket;
-  OPENAI_API_KEY: string;
+  GEMINI_API_KEY: string;
   DISCORD_WEBHOOK: string;
   SPOTIFY_CLIENT_ID: string;
   SPOTIFY_CLIENT_SECRET: string;

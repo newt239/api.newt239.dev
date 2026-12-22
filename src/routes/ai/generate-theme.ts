@@ -4,10 +4,10 @@ import dayjs from "dayjs";
 import { env } from "hono/adapter";
 
 import {
+  buildDefaultVariables,
   buildResponseSchema,
   buildSystemPrompt,
   checkConstraints,
-  defaultRequiredVariables,
   repairConstraints,
   validateThemeValues,
 } from "~/libs/theme";
@@ -172,7 +172,7 @@ const app = new OpenAPIHono<{ Bindings: Bindings }>().openapi(route, async (c) =
   }
 
   const { prompt, requiredVariables, constraints, colorFormat } = c.req.valid("json");
-  const variables = requiredVariables ?? defaultRequiredVariables;
+  const variables = requiredVariables ?? buildDefaultVariables(colorFormat);
   const rules = constraints ?? [];
   const { GEMINI_API_KEY, DISCORD_WEBHOOK } = env(c);
   const gemini = new GoogleGenAI({ apiKey: GEMINI_API_KEY });

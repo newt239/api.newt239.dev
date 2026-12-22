@@ -22,6 +22,10 @@ npx wrangler deploy
 npx wrangler secret put SOMETHING_API_TOKEN
 ```
 
+テーマ生成で使う secret は次のとおり。
+
+- `GEMINI_API_KEY`: [Google AI Studio](https://aistudio.google.com/api-keys) で発行する Gemini API のキー
+
 管理 API で使う secret は次のとおり。
 
 - `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`: GitHub OAuth App（callback は `https://api.newt239.dev/auth/github/callback`）

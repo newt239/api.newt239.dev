@@ -203,27 +203,19 @@ Note that a card surface being close to the page background is just as important
 `
 }`;
 
-export const buildResponseFormat = (variables: ThemeVariable[]) =>
-  ({
-    type: "json_schema",
-    json_schema: {
-      name: "css_variables",
-      schema: {
-        type: "object",
-        properties: Object.fromEntries(
-          variables.map((variable) => [
-            variable.name,
-            variable.kind === "enum" && variable.allowedValues?.length
-              ? { type: "string", enum: variable.allowedValues }
-              : { type: "string" },
-          ]),
-        ),
-        required: variables.map((variable) => variable.name),
-        additionalProperties: false,
-      },
-      strict: true,
-    },
-  }) as const;
+export const buildResponseSchema = (variables: ThemeVariable[]) => ({
+  type: "object",
+  properties: Object.fromEntries(
+    variables.map((variable) => [
+      variable.name,
+      variable.kind === "enum" && variable.allowedValues?.length
+        ? { type: "string", enum: variable.allowedValues }
+        : { type: "string" },
+    ]),
+  ),
+  required: variables.map((variable) => variable.name),
+  additionalProperties: false,
+});
 
 export const validateThemeValues = (
   variables: ThemeVariable[],

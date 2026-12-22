@@ -31,7 +31,7 @@ const OKLCH_PATTERN = /^\d+(?:\.\d+)? \d+(?:\.\d+)? \d+(?:\.\d+)?$/;
 const WHITE: Oklch = { mode: "oklch", l: 1, c: 0, h: 0 };
 const BLACK: Oklch = { mode: "oklch", l: 0, c: 0, h: 0 };
 
-export const defaultRequiredVariables: ThemeVariable[] = [
+const DEFAULT_VARIABLES: ThemeVariable[] = [
   {
     name: "--color-text",
     description: "Main text color",
@@ -114,7 +114,13 @@ const formatColor = (color: Oklch, format: ColorFormat): string =>
     ? toRgb255(color).join(" ")
     : [round(color.l, 4), round(color.c, 4), round(color.h ?? 0, 2)].join(" ");
 
-const contrastRatio = (a: Oklch, b: Oklch): number => {
+export const buildDefaultVariables = (format: ColorFormat): ThemeVariable[] =>
+  DEFAULT_VARIABLES.map((variable) => {
+    const color = parseColor(variable.defaultValue, "oklch");
+    return color ? { ...variable, defaultValue: formatColor(color, format) } : variable;
+  });
+
+export const contrastRatio = (a: Oklch, b: Oklch): number => {
   const luminance = (color: Oklch) => {
     const [red, green, blue] = toRgb255(color).map((channel) => {
       const ratio = channel / 255;

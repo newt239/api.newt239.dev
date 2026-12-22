@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildDefaultVariables,
   buildResponseSchema,
   buildSystemPrompt,
   checkConstraints,
+  parseColor,
   repairConstraints,
   validateThemeValues,
 } from "./theme";
@@ -72,6 +74,14 @@ describe("buildSystemPrompt", () => {
     const prompt = buildSystemPrompt([oklchVariable], "oklch");
     expect(prompt).toContain("three space-separated numbers (L C H)");
     expect(prompt).toContain("**Harmony**");
+  });
+});
+
+describe("buildDefaultVariables", () => {
+  it.each(["rgb", "oklch"] as const)("デフォルト値が%sの形式になる", (format) => {
+    for (const variable of buildDefaultVariables(format)) {
+      expect(parseColor(variable.defaultValue, format)).not.toBeNull();
+    }
   });
 });
 

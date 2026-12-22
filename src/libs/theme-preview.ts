@@ -1,62 +1,20 @@
-import { parseColor, toRgb255 } from "~/libs/theme";
+import { contrastRatio, parseColor, toRgb255 } from "~/libs/theme";
+import { GLYPH_ADVANCES, GLYPH_ALPHA, GLYPH_ORIGIN, GLYPH_SIZE } from "~/libs/theme-preview-font";
 
 import type { ColorFormat, ThemeConstraint, ThemeVariable } from "~/libs/theme";
 
-const GLYPHS: Record<string, string[]> = {
-  a: [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
-  b: ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
-  c: [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
-  d: ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
-  e: ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
-  f: ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
-  g: [".###.", "#...#", "#....", "#.###", "#...#", "#...#", ".###."],
-  h: ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
-  i: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "#####"],
-  j: ["....#", "....#", "....#", "....#", "#...#", "#...#", ".###."],
-  k: ["#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"],
-  l: ["#....", "#....", "#....", "#....", "#....", "#....", "#####"],
-  m: ["#...#", "##.##", "#.#.#", "#...#", "#...#", "#...#", "#...#"],
-  n: ["#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#", "#...#"],
-  o: [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
-  p: ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."],
-  q: [".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#"],
-  r: ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
-  s: [".####", "#....", "#....", ".###.", "....#", "....#", "####."],
-  t: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
-  u: ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
-  v: ["#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.."],
-  w: ["#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#"],
-  x: ["#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"],
-  y: ["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."],
-  z: ["#####", "....#", "...#.", "..#..", ".#...", "#....", "#####"],
-  "0": [".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."],
-  "1": ["..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###."],
-  "2": [".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"],
-  "3": ["#####", "...#.", "..#..", "...#.", "....#", "#...#", ".###."],
-  "4": ["...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#."],
-  "5": ["#####", "#....", "####.", "....#", "....#", "#...#", ".###."],
-  "6": ["..##.", ".#...", "#....", "####.", "#...#", "#...#", ".###."],
-  "7": ["#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."],
-  "8": [".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."],
-  "9": [".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##.."],
-  "-": [".....", ".....", ".....", "#####", ".....", ".....", "....."],
-  "#": [".#.#.", ".#.#.", "#####", ".#.#.", "#####", ".#.#.", ".#.#."],
-  ".": [".....", ".....", ".....", ".....", ".....", "..#..", "..#.."],
-  ":": [".....", "..#..", "..#..", ".....", "..#..", "..#..", "....."],
-};
-
-const SCALE = 2;
-const CHAR_ADVANCE = 6 * SCALE;
-const TEXT_HEIGHT = 7 * SCALE;
 const PADDING = 16;
+const LINE_HEIGHT = GLYPH_SIZE;
 const SWATCH_WIDTH = 96;
-const SWATCH_HEIGHT = 36;
-const ROW_HEIGHT = 44;
+const SWATCH_HEIGHT = 44;
+const ROW_HEIGHT = 52;
+const LABEL_OFFSET = SWATCH_WIDTH + 12;
+const SETTING_HEIGHT = 32;
 const BAND_HEIGHT = 40;
 const BAND_BODY_HEIGHT = 34;
-const LABEL_OFFSET = SWATCH_WIDTH + 12;
-const MAX_ROWS = 24;
-const MAX_BANDS = 8;
+const SECTION_GAP = 12;
+const COLUMN_GAP = 20;
+const MAX_ROWS = 64;
 const MIN_WIDTH = 360;
 const MAX_WIDTH = 900;
 
@@ -64,6 +22,7 @@ const CANVAS_COLOR: [number, number, number] = [24, 24, 28];
 const OUTLINE_COLOR: [number, number, number] = [72, 72, 80];
 const NAME_COLOR: [number, number, number] = [232, 232, 236];
 const VALUE_COLOR: [number, number, number] = [148, 148, 156];
+const FAIL_COLOR: [number, number, number] = [255, 128, 128];
 const CHECKER_COLORS: [number, number, number][] = [
   [90, 90, 96],
   [46, 46, 52],
@@ -93,6 +52,17 @@ const buildChunk = (type: string, data: Uint8Array): Uint8Array => {
   return chunk;
 };
 
+const glyphAlpha = Uint8Array.from(atob(GLYPH_ALPHA), (char) => char.charCodeAt(0));
+
+const toGlyphs = (text: string) =>
+  Array.from(text, (char) => {
+    const index = char.charCodeAt(0) - 32;
+    return index >= 0 && index < GLYPH_ADVANCES.length ? index : "?".charCodeAt(0) - 32;
+  });
+
+const measure = (text: string) =>
+  toGlyphs(text).reduce((total, glyph) => total + GLYPH_ADVANCES[glyph], 0);
+
 const swatch = (value: string | undefined, format: ColorFormat) => {
   const color = parseColor(value ?? "", format);
   return color ? toRgb255(color) : null;
@@ -104,9 +74,9 @@ export const renderThemePreview = async (
   constraints: ThemeConstraint[],
   format: ColorFormat,
 ): Promise<Uint8Array<ArrayBuffer>> => {
-  const rows = variables
+  const shown = variables.slice(0, MAX_ROWS);
+  const rows = shown
     .filter((variable) => (variable.kind ?? "color") === "color")
-    .slice(0, MAX_ROWS)
     .map((variable) => {
       const rgb = swatch(values[variable.name], format);
       return {
@@ -115,31 +85,56 @@ export const renderThemePreview = async (
         value: rgb ? (values[variable.name] ?? "") : "no value",
       };
     });
+  const settings = shown
+    .filter((variable) => variable.kind === "number" || variable.kind === "enum")
+    .map((variable) => ({
+      name: variable.name,
+      value: values[variable.name] ?? "no value",
+    }));
 
   const bands = constraints
     .filter((constraint) => constraint.type === "contrast")
-    .slice(0, MAX_BANDS)
-    .map((constraint) => ({
-      label: `${constraint.foreground} on ${constraint.background} ${constraint.min}:1`,
-      foreground: swatch(values[constraint.foreground], format),
-      background: swatch(values[constraint.background], format),
-    }));
+    .slice(0, MAX_ROWS)
+    .map((constraint) => {
+      const foreground = parseColor(values[constraint.foreground] ?? "", format);
+      const background = parseColor(values[constraint.background] ?? "", format);
+      const ratio = foreground && background ? contrastRatio(foreground, background) : null;
+      return {
+        label: `${constraint.foreground} on ${constraint.background}`,
+        foreground: foreground && toRgb255(foreground),
+        background: background && toRgb255(background),
+        // 基準未満の値が四捨五入で基準ちょうどに見えないよう切り捨てる
+        ratio: ratio === null ? "-" : `${(Math.floor(ratio * 100) / 100).toFixed(2)}:1`,
+        required: `min ${constraint.min}:1`,
+        passed: ratio !== null && ratio >= constraint.min,
+      };
+    });
 
+  const settingOffset =
+    Math.max(0, ...settings.map((setting) => measure(setting.name))) + COLUMN_GAP;
+  const bandWidth = Math.max(0, ...bands.map((band) => measure(band.label))) + 20;
+  const ratioWidth = Math.max(0, ...bands.map((band) => measure(band.ratio)));
+  const requiredWidth = Math.max(0, ...bands.map((band) => measure(band.required)));
   const width = Math.min(
     MAX_WIDTH,
     Math.max(
       MIN_WIDTH,
       ...rows.map(
-        (row) =>
-          PADDING +
-          LABEL_OFFSET +
-          Math.max(row.name.length, row.value.length) * CHAR_ADVANCE +
-          PADDING,
+        (row) => PADDING * 2 + LABEL_OFFSET + Math.max(measure(row.name), measure(row.value)),
       ),
-      ...bands.map((band) => PADDING + 10 + band.label.length * CHAR_ADVANCE + PADDING + 10),
+      ...settings.map((setting) => PADDING * 2 + settingOffset + measure(setting.value)),
+      bands.length === 0
+        ? 0
+        : PADDING * 2 + bandWidth + ratioWidth + requiredWidth + measure("PASS") + COLUMN_GAP * 3,
     ),
   );
-  const height = PADDING * 2 + rows.length * ROW_HEIGHT + bands.length * BAND_HEIGHT;
+  const settingsTop =
+    PADDING + rows.length * ROW_HEIGHT + (rows.length > 0 && settings.length > 0 ? SECTION_GAP : 0);
+  const bandsTop =
+    settingsTop +
+    settings.length * SETTING_HEIGHT +
+    (rows.length + settings.length > 0 && bands.length > 0 ? SECTION_GAP : 0);
+  const height = bandsTop + bands.length * BAND_HEIGHT + PADDING;
 
   const pixels = new Uint8Array(width * height * 3);
   for (let index = 0; index < width * height; index++) {
@@ -160,25 +155,40 @@ export const renderThemePreview = async (
     }
   };
 
-  const drawText = (text: string, left: number, top: number, color: [number, number, number]) => {
-    for (let position = 0; position < text.length; position++) {
-      const glyph = GLYPHS[text[position].toLowerCase()];
-      if (!glyph) {
-        continue;
+  const fillChecker = (left: number, top: number, rectWidth: number, rectHeight: number) => {
+    for (let y = 0; y < rectHeight; y += 6) {
+      for (let x = 0; x < rectWidth; x += 6) {
+        fillRect(
+          left + x,
+          top + y,
+          Math.min(6, rectWidth - x),
+          Math.min(6, rectHeight - y),
+          CHECKER_COLORS[((x + y) / 6) % 2],
+        );
       }
-      glyph.forEach((line, glyphY) => {
-        for (let glyphX = 0; glyphX < line.length; glyphX++) {
-          if (line[glyphX] === "#") {
-            fillRect(
-              left + position * CHAR_ADVANCE + glyphX * SCALE,
-              top + glyphY * SCALE,
-              SCALE,
-              SCALE,
-              color,
-            );
-          }
+    }
+  };
+
+  const drawText = (text: string, left: number, top: number, color: [number, number, number]) => {
+    let origin = left - GLYPH_ORIGIN;
+    for (const glyph of toGlyphs(text)) {
+      for (let index = 0; index < GLYPH_SIZE * GLYPH_SIZE; index++) {
+        const position = glyph * GLYPH_SIZE * GLYPH_SIZE + index;
+        const byte = glyphAlpha[position >> 1];
+        const alpha = (position % 2 === 0 ? byte >> 4 : byte & 15) / 15;
+        const x = origin + (index % GLYPH_SIZE);
+        const y = top + Math.floor(index / GLYPH_SIZE);
+        if (alpha === 0 || x < 0 || x >= width || y >= height) {
+          continue;
         }
-      });
+        const pixel = (y * width + x) * 3;
+        for (let channel = 0; channel < 3; channel++) {
+          pixels[pixel + channel] = Math.round(
+            pixels[pixel + channel] * (1 - alpha) + color[channel] * alpha,
+          );
+        }
+      }
+      origin += GLYPH_ADVANCES[glyph];
     }
   };
 
@@ -188,29 +198,37 @@ export const renderThemePreview = async (
     if (row.rgb) {
       fillRect(PADDING, top, SWATCH_WIDTH, SWATCH_HEIGHT, row.rgb);
     } else {
-      for (let y = 0; y < SWATCH_HEIGHT; y += 6) {
-        for (let x = 0; x < SWATCH_WIDTH; x += 6) {
-          fillRect(PADDING + x, top + y, 6, 6, CHECKER_COLORS[((x + y) / 6) % 2]);
-        }
-      }
+      fillChecker(PADDING, top, SWATCH_WIDTH, SWATCH_HEIGHT);
     }
-    drawText(row.name, PADDING + LABEL_OFFSET, top + 2, NAME_COLOR);
-    drawText(row.value, PADDING + LABEL_OFFSET, top + 6 + TEXT_HEIGHT, VALUE_COLOR);
+    drawText(row.name, PADDING + LABEL_OFFSET, top - 2, NAME_COLOR);
+    drawText(row.value, PADDING + LABEL_OFFSET, top - 2 + LINE_HEIGHT, VALUE_COLOR);
+  });
+
+  settings.forEach((setting, index) => {
+    const top = settingsTop + index * SETTING_HEIGHT;
+    drawText(setting.name, PADDING, top, NAME_COLOR);
+    drawText(setting.value, PADDING + settingOffset, top, VALUE_COLOR);
   });
 
   bands.forEach((band, index) => {
-    const top = PADDING + rows.length * ROW_HEIGHT + index * BAND_HEIGHT;
-    fillRect(PADDING - 1, top - 1, width - PADDING * 2 + 2, BAND_BODY_HEIGHT + 2, OUTLINE_COLOR);
-    if (!band.background || !band.foreground) {
-      for (let y = 0; y < BAND_BODY_HEIGHT; y += 6) {
-        for (let x = 0; x < width - PADDING * 2; x += 6) {
-          fillRect(PADDING + x, top + y, 6, 6, CHECKER_COLORS[((x + y) / 6) % 2]);
-        }
-      }
-      return;
+    const top = bandsTop + index * BAND_HEIGHT;
+    const textTop = top + (BAND_BODY_HEIGHT - LINE_HEIGHT) / 2;
+    fillRect(PADDING - 1, top - 1, bandWidth + 2, BAND_BODY_HEIGHT + 2, OUTLINE_COLOR);
+    if (band.background && band.foreground) {
+      fillRect(PADDING, top, bandWidth, BAND_BODY_HEIGHT, band.background);
+      drawText(band.label, PADDING + 10, textTop, band.foreground);
+    } else {
+      fillChecker(PADDING, top, bandWidth, BAND_BODY_HEIGHT);
     }
-    fillRect(PADDING, top, width - PADDING * 2, BAND_BODY_HEIGHT, band.background);
-    drawText(band.label, PADDING + 10, top + (BAND_BODY_HEIGHT - TEXT_HEIGHT) / 2, band.foreground);
+    const ratioRight = PADDING + bandWidth + COLUMN_GAP + ratioWidth;
+    drawText(band.ratio, ratioRight - measure(band.ratio), textTop, NAME_COLOR);
+    drawText(band.required, ratioRight + COLUMN_GAP, textTop, VALUE_COLOR);
+    drawText(
+      band.passed ? "PASS" : "FAIL",
+      ratioRight + COLUMN_GAP + requiredWidth + COLUMN_GAP,
+      textTop,
+      band.passed ? NAME_COLOR : FAIL_COLOR,
+    );
   });
 
   const stride = width * 3 + 1;

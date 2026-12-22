@@ -120,7 +120,7 @@ export const buildDefaultVariables = (format: ColorFormat): ThemeVariable[] =>
     return color ? { ...variable, defaultValue: formatColor(color, format) } : variable;
   });
 
-const contrastRatio = (a: Oklch, b: Oklch): number => {
+export const contrastRatio = (a: Oklch, b: Oklch): number => {
   const luminance = (color: Oklch) => {
     const [red, green, blue] = toRgb255(color).map((channel) => {
       const ratio = channel / 255;

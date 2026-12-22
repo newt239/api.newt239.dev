@@ -1,10 +1,10 @@
+import { GoogleGenAI, ThinkingLevel, type ApiError } from "@google/genai";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import dayjs from "dayjs";
 import { env } from "hono/adapter";
-import OpenAI, { type APIError } from "openai";
 
 import {
-  buildResponseFormat,
+  buildResponseSchema,
   buildSystemPrompt,
   checkConstraints,
   defaultRequiredVariables,
@@ -175,10 +175,7 @@ const app = new OpenAPIHono<{ Bindings: Bindings }>().openapi(route, async (c) =
   const variables = requiredVariables ?? defaultRequiredVariables;
   const rules = constraints ?? [];
   const { GEMINI_API_KEY, DISCORD_WEBHOOK } = env(c);
-  const gemini = new OpenAI({
-    apiKey: GEMINI_API_KEY,
-    baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
-  });
+  const gemini = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
 
   const viewportWidth = c.req.header("sec-ch-viewport-width") ?? c.req.header("viewport-width");
   const viewportHeight = c.req.header("sec-ch-viewport-height");
@@ -193,16 +190,16 @@ const app = new OpenAPIHono<{ Bindings: Bindings }>().openapi(route, async (c) =
     .join(" / ");
 
   try {
-    const completion = await gemini.chat.completions.create({
+    const { text: content } = await gemini.models.generateContent({
       model: "gemini-3.5-flash-lite",
-      messages: [
-        { role: "system", content: buildSystemPrompt(variables, colorFormat, rules) },
-        { role: "user", content: prompt },
-      ],
-      response_format: buildResponseFormat(variables),
-      reasoning_effort: "minimal",
+      contents: prompt,
+      config: {
+        systemInstruction: buildSystemPrompt(variables, colorFormat, rules),
+        responseMimeType: "application/json",
+        responseJsonSchema: buildResponseSchema(variables),
+        thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+      },
     });
-    const content = completion.choices[0].message.content;
     if (!content) {
       throw new Error("Failed to generate theme.");
     }
@@ -280,8 +277,8 @@ const app = new OpenAPIHono<{ Bindings: Bindings }>().openapi(route, async (c) =
           avatar_url: "https://newt239.dev/logo.png",
           embeds: [
             {
-              title: (error as APIError).code || "Unknown Error",
-              description: (error as APIError).message,
+              title: (error as ApiError).status?.toString() ?? "Unknown Error",
+              description: (error as ApiError).message,
               fields: client ? [{ name: "Client", value: client }] : undefined,
               timestamp: dayjs().format("YYYY-MM-DDTHH:mm:ss.SSS[Z]"),
               color: 16711680,

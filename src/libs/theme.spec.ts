@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  buildResponseFormat,
+  buildResponseSchema,
   buildSystemPrompt,
   checkConstraints,
   repairConstraints,
@@ -75,24 +75,24 @@ describe("buildSystemPrompt", () => {
   });
 });
 
-describe("buildResponseFormat", () => {
+describe("buildResponseSchema", () => {
   it("enumの変数には候補がスキーマとして与えられる", () => {
-    const { json_schema } = buildResponseFormat(variables);
-    expect(json_schema.schema.properties["--corner-shape"]).toEqual({
+    const schema = buildResponseSchema(variables);
+    expect(schema.properties["--corner-shape"]).toEqual({
       type: "string",
       enum: ["round", "bevel", "notch"],
     });
   });
 
   it("enum以外の変数は文字列として扱われる", () => {
-    const { json_schema } = buildResponseFormat(variables);
-    expect(json_schema.schema.properties["--bg"]).toEqual({ type: "string" });
-    expect(json_schema.schema.properties["--radius-scale"]).toEqual({ type: "string" });
+    const schema = buildResponseSchema(variables);
+    expect(schema.properties["--bg"]).toEqual({ type: "string" });
+    expect(schema.properties["--radius-scale"]).toEqual({ type: "string" });
   });
 
   it("すべての変数が必須になる", () => {
-    const { json_schema } = buildResponseFormat(variables);
-    expect(json_schema.schema.required).toEqual(["--bg", "--radius-scale", "--corner-shape"]);
+    const schema = buildResponseSchema(variables);
+    expect(schema.required).toEqual(["--bg", "--radius-scale", "--corner-shape"]);
   });
 });
 
